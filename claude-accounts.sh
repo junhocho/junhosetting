@@ -48,24 +48,64 @@ nclaude() { _claude_as nelya "$@"; }
 # Set CODEX_ACCOUNT_FLAG in the rc file to pass one extra option on that machine.
 unalias jcodex ncodex 2>/dev/null
 
-_codex_home() {
-  python3 - "$1" <<'PY'
+_codex_account_name() {
+  python3 - "$1" <<'PYCODEX'
 import base64, json, os, sys
-who, home = sys.argv[1], os.path.expanduser("~")
-def load(p):
-    try:
-        with open(p) as f: return json.load(f)
-    except Exception: return {}
-names = load(os.path.join(home, ".config/herdr/agent-accounts.json"))
-for d in (os.path.join(home, ".codex_" + who), os.path.join(home, ".codex")):
-    try:
-        part = load(os.path.join(d, "auth.json"))["tokens"]["id_token"].split(".")[1]
-        email = json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4))).get("email")
-    except Exception: continue
-    if names.get(email) == who:
-        print(d); sys.exit(0)
+try:
+    with open(os.path.join(sys.argv[1], "auth.json")) as f:
+        part = json.load(f)["tokens"]["id_token"].split(".")[1]
+    email = json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))["email"]
+    with open(os.path.expanduser("~/.config/herdr/agent-accounts.json")) as f:
+        name = json.load(f).get(email)
+    if name in ("jacey", "nelya"):
+        print(name)
+        sys.exit(0)
+except (OSError, ValueError, KeyError, IndexError, TypeError):
+    pass
 sys.exit(1)
-PY
+PYCODEX
+}
+
+_codex_home() {
+  local who="$1" dir
+  for dir in "$HOME/.codex_$who" "$HOME/.codex"; do
+    if [ "$(_codex_account_name "$dir")" = "$who" ]; then
+      printf '%s\n' "$dir"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# The native status line can display a profile name. Select an empty profile
+# named for the actual login, leaving manually chosen profiles in control.
+_codex_run() {
+  local bin="$1" home="$2" who profile arg
+  shift 2
+  for arg in "$@"; do
+    case "$arg" in
+      -p|--profile|--profile=*|-p?*|login|logout)
+        env CODEX_HOME="$home" "$bin" "$@"
+        return $?
+        ;;
+      --) break ;;
+    esac
+  done
+  if who=$(_codex_account_name "$home"); then
+    profile="$home/$who.config.toml"
+    if [ ! -e "$profile" ]; then
+      (set -C; printf '%s\n' '# Account label for the Codex status line.' > "$profile") 2>/dev/null || true
+    fi
+    if [ -f "$profile" ]; then
+      env CODEX_HOME="$home" "$bin" --profile "$who" "$@"
+      return $?
+    fi
+  fi
+  env CODEX_HOME="$home" "$bin" "$@"
+}
+
+_codex_default() {
+  _codex_run codex "${CODEX_HOME:-$HOME/.codex}" --dangerously-bypass-approvals-and-sandbox "$@"
 }
 
 _codex_as() {
@@ -86,7 +126,7 @@ _codex_as() {
   [ "$who" = jacey ] && other=nelya || other=jacey
   _herdr_acct --token "$who=codex" --clear-token "$other" --clear-token acct
   ( ( sleep 4; _herdr_acct --token "$who=codex" --clear-token "$other" --clear-token acct ) >/dev/null 2>&1 & )
-  env CODEX_HOME="$home" "$bin" ${CODEX_ACCOUNT_FLAG:+"$CODEX_ACCOUNT_FLAG"} "$@"
+  _codex_run "$bin" "$home" ${CODEX_ACCOUNT_FLAG:+"$CODEX_ACCOUNT_FLAG"} "$@"
   rc=$?
   _herdr_acct --clear-token jacey --clear-token nelya --clear-token acct
   return $rc
