@@ -1,0 +1,132 @@
+# herdr configuration — migrated from ~/junhosetting/tmux.conf (2026-12-25)
+# Shared across machines: ~/.config/herdr/config.toml -> ~/junhosetting/herdr/config.toml (symlink).
+# Update everywhere: commit + push, then prefix+shift+u on each machine (herdr/sync.sh).
+
+onboarding = false
+
+[theme]
+# tmux used the terminal's own palette; "terminal" follows it the same way.
+name = "terminal"
+
+[theme.custom]
+# tmux: window-status-current-style fg=colour81 (light enough for dark text on it)
+accent = "#5fd7ff"
+# tmux: mode-style bg=colour238, window-status-current-style bg=colour238
+selection_bg = "#444444"
+active_row_bg = "#444444"
+
+[terminal]
+# tmux: default-shell $SHELL (zsh) -> empty means $SHELL
+default_shell = ""
+# tmux: split-window / new-window -c "#{pane_current_path}"
+new_cwd = "follow"
+
+[keys]
+# tmux: set -g prefix C-a
+prefix = "ctrl+a"
+
+# tmux: bind r source-file ~/.tmux.conf
+reload_config = "prefix+r"
+# Herdr's resize mode moved off prefix+r (no tmux equivalent; tmux used prefix+H/J/K/L)
+resize_mode = "prefix+shift+r"
+
+# tmux: bind | split-window -h / bind % split-window -h  (side by side)
+split_vertical = ["prefix+|", "prefix+%", "prefix+v"]
+# tmux: bind - split-window -v / bind '"' split-window   (top / bottom)
+split_horizontal = ["prefix+minus", "prefix+\""]
+
+# tmux: bind h/j/k/l select-pane -L/-D/-U/-R
+focus_pane_left = "prefix+h"
+focus_pane_down = "prefix+j"
+focus_pane_up = "prefix+k"
+focus_pane_right = "prefix+l"
+
+# tmux: bind Space select-pane -t :.+  (+ tmux default prefix o)
+cycle_pane_next = ["prefix+space", "prefix+o"]
+cycle_pane_previous = "prefix+shift+tab"
+# tmux default: prefix ; last-pane
+last_pane = "prefix+semicolon"
+# prefix+o is taken above (tmux muscle memory); Herdr's notification jump moves to O
+open_notification_target = "prefix+shift+o"
+
+# tmux: bind -r H/J/K/L resize-pane (repeat-time 0 -> one step per prefix press)
+resize_pane_left = "prefix+shift+h"
+resize_pane_down = "prefix+shift+j"
+resize_pane_up = "prefix+shift+k"
+resize_pane_right = "prefix+shift+l"
+
+# tmux: bind c new-window -c "#{pane_current_path}"
+new_tab = "prefix+c"
+# tmux: bind Tab next-window (+ default n / p)
+next_tab = ["prefix+n", "prefix+tab"]
+previous_tab = "prefix+p"
+# tmux: base-index 1 -> prefix 1..9
+switch_tab = "prefix+1..9"
+# tmux: bind -n S-Left/S-Right swap-window -t -1/+1 (and follow it)
+move_tab_previous = "shift+left"
+move_tab_next = "shift+right"
+# tmux defaults: prefix , rename-window / prefix & kill-window
+rename_tab = ["prefix+shift+t", "prefix+comma"]
+close_tab = ["prefix+shift+x", "prefix+ampersand"]
+
+# tmux defaults: prefix x kill-pane / prefix z zoom / prefix d detach / prefix [ copy-mode
+close_pane = "prefix+x"
+zoom = "prefix+z"
+detach = ["prefix+d", "prefix+q"]
+copy_mode = "prefix+["
+
+# Pull shared config from ~/junhosetting and reload (on the machine you are looking at)
+[[keys.command]]
+key = "prefix+shift+u"
+type = "popup"
+command = "sh ~/junhosetting/herdr/sync.sh; sleep 2"
+width = "70%"
+height = "40%"
+
+[ui]
+# tmux: status-position bottom
+tab_bar_position = "bottom"
+hide_tab_bar_when_single_tab = false
+# tmux: status-left "#H #S" + status-right '%d/%m' '%H:%M:%S'
+tab_bar_right = [
+  { type = "zoom" },
+  { type = "hostname" },
+  # tmux: status-left '#S' -> name of the focused Herdr workspace
+  { type = "command", command = "sh ~/junhosetting/herdr/workspace-name.sh", interval_seconds = 1, timeout_seconds = 2 },
+  { type = "datetime", format = "%d/%m" },
+  { type = "datetime", format = "%H:%M:%S" },
+]
+tab_bar_right_separator = " "
+# tmux: new-window creates immediately (no name prompt)
+prompt_new_tab_name = false
+# tmux-style internal splitters: shared dividers, no outer frame, no scrollbars
+pane_borders = "auto"
+pane_outer_borders = false
+pane_gaps = false
+pane_scrollbars = false
+# tmux: pane-border-status top (shows a title in the border)
+show_agent_labels_on_pane_borders = true
+# tmux: mouse on
+mouse_capture = true
+# tmux: set-titles off (default) -> leave the outer terminal title alone
+window_title = ""
+
+[ui.sidebar.agents]
+# Agent rows (2 lines): status, machine (cyan), manual pane name (prefix+shift+p), agent, dim workspace/tab;
+# then the agent's own terminal title, dimmed (like tmux #{pane_title}).
+rows = [["state_icon", { token = "machine", fg = "#5fd7ff", bold = true }, "pane", "agent", { token = "workspace", dim = true }, { token = "tab", dim = true }], [{ token = "terminal_title_stripped", dim = true }]]
+
+[ui.toast]
+# tmux: visual-activity/bell/silence off
+delivery = "off"
+
+[ui.sound]
+# tmux: bell-action none
+enabled = false
+
+[experimental]
+pane_history = false
+
+[advanced]
+# tmux: history-limit 100000 (legacy line-count alias of scrollback_limit_bytes)
+scrollback_lines = 100000

@@ -29,6 +29,11 @@ git clone https://github.com/tmux-plugins/tmux-resurrect ~/junhosetting/tmux-res
 echo 'source ~/junhosetting/tmux.conf' > ~/.tmux.conf
 tmux source ~/.tmux.conf
 
+# herdr: shared config lives in this repo (see herdr/config.toml)
+mkdir -p ~/.config/herdr
+[ -f ~/.config/herdr/config.toml ] && [ ! -L ~/.config/herdr/config.toml ] && cp -p ~/.config/herdr/config.toml ~/.config/herdr/config.toml.bak-$(date +%Y%m%d-%H%M%S)
+ln -sfn ~/junhosetting/herdr/config.toml ~/.config/herdr/config.toml
+
 # change default shell
 # Neovim install
 ./neovim-install.sh
