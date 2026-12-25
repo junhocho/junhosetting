@@ -14,7 +14,8 @@ else
     rlwrld*) kind=rlwrld; label=rlwrld6 ;;
     junho) kind=mine; label=4080 ;;   # 4080 PC WSL
     *[Mm]acmini*|*[Mm]ac-mini*) kind=mine; label=mm ;;
-    *[Mm]ac[Bb]ook*) kind=mine; label=jaceymbp ;;
+    [Jj]acey*) kind=rlwrld; label=jaceymbp ;;   # company MacBook
+    *[Mm]ac[Bb]ook*) kind=mine; label=junhombp ;;
     *) kind=mine; label=$host ;;
   esac
 fi
@@ -34,3 +35,4 @@ fi
       "$H" workspace report-metadata "$ws" --source machine-tag \
         --token "$kind=▌" --clear-token "$other" >/dev/null 2>&1 || true
     done
+python3 "$(dirname "$0")/agent_account.py" 2>/dev/null || true

@@ -112,10 +112,11 @@ mouse_capture = true
 window_title = "{hostname}: {workspace}"
 
 [ui.sidebar.agents]
-# Agent rows (2 lines): status, machine tag ($mine orange = Local/mm, $rlwrld mint = dragon;
-# reported by herdr/plugins/machine-tag), manual pane name (prefix+shift+p), agent, dim workspace/tab;
-# then the agent's own terminal title, dimmed (like tmux #{pane_title}).
-rows = [["state_icon", { token = "$mine", fg = "#ff8700", bold = true }, { token = "$rlwrld", fg = "#5fd7af", bold = true }, "pane", "agent", { token = "workspace", dim = true }, { token = "tab", dim = true }], [{ token = "terminal_title_stripped", dim = true }]]
+# Agent rows (2 lines): status, machine tag ($mine orange = my machines, $rlwrld mint = company),
+# manual pane name (prefix+shift+p), agent name colored by account ($jacey mint = company account,
+# $nelya orange = personal account, $acct = other; plugins/machine-tag/agent_account.py),
+# dim workspace/tab; then the agent's own terminal title, dimmed (like tmux #{pane_title}).
+rows = [["state_icon", { token = "$mine", fg = "#ff8700", bold = true }, { token = "$rlwrld", fg = "#5fd7af", bold = true }, "pane", { token = "$jacey", fg = "#5fd7af", bold = true }, { token = "$nelya", fg = "#ff8700", bold = true }, "$acct", { token = "workspace", dim = true }, { token = "tab", dim = true }], [{ token = "terminal_title_stripped", dim = true }]]
 
 [ui.sidebar.spaces]
 # Machines tree: orange bar = my machines, mint bar = RLWRLD (tokens from herdr/plugins/machine-tag).
@@ -134,5 +135,6 @@ enabled = false
 pane_history = false
 
 [advanced]
-# tmux: history-limit 100000 (legacy line-count alias of scrollback_limit_bytes)
-scrollback_lines = 100000
+# tmux: history-limit 100000. Value is BYTES (scrollback_lines is only a legacy alias of this
+# byte limit: 100000 there = 100KB ≈ 670 lines). 100MB ≈ 96k lines of 60 chars.
+scrollback_limit_bytes = 100000000
