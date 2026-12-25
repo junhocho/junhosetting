@@ -6,11 +6,12 @@ The agent name is reported as the value of one of three pane tokens:
 so the sidebar row can color "claude" / "codex" by account. Runs on the Herdr server machine.
 Account = email of the agent's login: claude -> <CLAUDE_CONFIG_DIR or ~/.claude>/.claude.json
 (~/.claude.json for the default dir), codex -> <CODEX_HOME or ~/.codex>/auth.json id_token,
-agy -> ~/.gemini/antigravity-cli/antigravity-oauth-token id_token_email.
+agy -> ~/.gemini/antigravity-cli/antigravity-oauth-token id_token_email, or the latest
+"authenticated successfully as" line in its cli.log (macOS keeps the login in the keychain).
 Email -> token name comes from ~/.config/herdr/agent-accounts.json on each machine (kept out of
 this public repo), e.g. {"me@example.com": "nelya", "me@company.com": "jacey"}.
 """
-import base64, json, os, platform, subprocess, sys
+import base64, json, os, platform, re, subprocess, sys
 
 H = os.environ.get("HERDR_BIN_PATH") or "herdr"
 HOME = os.path.expanduser("~")
@@ -48,7 +49,18 @@ def accounts():
 
 
 def agy_email(env):
-    return load(os.path.join(HOME, ".gemini", "antigravity-cli", "antigravity-oauth-token")).get("id_token_email")
+    base = os.path.join(HOME, ".gemini", "antigravity-cli")
+    email = load(os.path.join(base, "antigravity-oauth-token")).get("id_token_email")
+    if email:
+        return email
+    # macOS keeps the agy login in the keychain (no token file); the CLI log records
+    # "OAuth: authenticated successfully as <email>" — take the latest one.
+    try:
+        with open(os.path.join(base, "cli.log"), encoding="utf-8", errors="replace") as f:
+            hits = re.findall(r"authenticated successfully as (\S+@\S+)", f.read())
+        return hits[-1] if hits else None
+    except Exception:
+        return None
 
 
 def claude_email(env):

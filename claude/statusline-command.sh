@@ -3,6 +3,8 @@
 # ~/.claude/statusline-command.sh on personal machines. Codex mirrors the same order with its
 # built-in items ([tui].status_line in ~/.codex/config.toml):
 #   dir | model | account | context | (branch | changes) | 5h | 7d [cost]
+# Also used by agy (Antigravity CLI: ~/.gemini/antigravity-cli/settings.json "statusLine"), whose
+# payload is Claude-like plus "product":"antigravity", "email", "plan_tier" and "quota" buckets.
 
 # Read JSON input from stdin
 input=$(cat)
@@ -15,8 +17,13 @@ current_dir=$(echo "$input" | jq -r '.workspace.current_dir')
 context_size=$(echo "$input" | jq -r '.context_window.context_window_size // 200000')
 current_usage=$(echo "$input" | jq '.context_window.current_usage')
 
+product=$(echo "$input" | jq -r '.product // "claude"')
+used_pct=$(echo "$input" | jq -r '.context_window.used_percentage // empty')
+
 # Calculate context percentage
-if [ "$current_usage" != "null" ]; then
+if [ -n "$used_pct" ]; then
+    context_percent=$(printf "%.0f" "$used_pct")
+elif [ "$current_usage" != "null" ]; then
     current_tokens=$(echo "$current_usage" | jq '.input_tokens + .cache_creation_input_tokens + .cache_read_input_tokens')
     context_percent=$((current_tokens * 100 / context_size))
 else
@@ -94,6 +101,12 @@ context_info="${GRAY}${bar}${NC} ${context_percent}%"
 five_hour_pct=$(echo "$input" | jq -r '.rate_limits.five_hour.used_percentage // empty')
 five_hour_reset=$(echo "$input" | jq -r '.rate_limits.five_hour.resets_at // empty')
 seven_day_pct=$(echo "$input" | jq -r '.rate_limits.seven_day.used_percentage // empty')
+if [ "$product" = antigravity ]; then
+    # agy reports remaining fractions per quota bucket; show used % like Claude.
+    five_hour_pct=$(echo "$input" | jq -r '.quota["gemini-5h"].remaining_fraction // empty | (1 - .) * 100')
+    five_hour_reset=$(echo "$input" | jq -r '.quota["gemini-5h"].reset_time // empty | sub("\\.[0-9]+";"") | fromdateiso8601')
+    seven_day_pct=$(echo "$input" | jq -r '.quota["gemini-weekly"].remaining_fraction // empty | (1 - .) * 100')
+fi
 
 rate_info=""
 if [ -n "$five_hour_pct" ]; then
@@ -114,10 +127,15 @@ fi
 cfg_json="${CLAUDE_CONFIG_DIR:+$CLAUDE_CONFIG_DIR/.claude.json}"
 cfg_json="${cfg_json:-$HOME/.claude.json}"
 account_info=""
-if [ -n "$ANTHROPIC_API_KEY" ]; then
+payload_email=$(echo "$input" | jq -r '.email // empty')
+if [ -n "$payload_email" ]; then
+    # agy (and anything else that reports its login directly)
+    acct="$payload_email	$(echo "$input" | jq -r '.plan_tier // empty')"
+fi
+if [ -z "$payload_email" ] && [ -n "$ANTHROPIC_API_KEY" ]; then
     account_info=" ${GRAY}|${NC} ${RED}API key${NC}"
-elif [ -f "$cfg_json" ]; then
-    acct=$(jq -r '.oauthAccount | select(. != null) | "\(.emailAddress // "?")\t\(.planDisplayName // "")"' "$cfg_json" 2>/dev/null)
+elif [ -n "$payload_email" ] || [ -f "$cfg_json" ]; then
+    [ -n "$payload_email" ] || acct=$(jq -r '.oauthAccount | select(. != null) | "\(.emailAddress // "?")\t\(.planDisplayName // "")"' "$cfg_json" 2>/dev/null)
     acct_email=$(printf '%s' "$acct" | cut -f1)
     acct_plan=$(printf '%s' "$acct" | cut -f2)
     if [ -n "$acct_email" ]; then
