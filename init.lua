@@ -98,7 +98,7 @@ vim.keymap.set('n', '<C-l>', function()
       vim.cmd('IndentLinesDisable')
     end)
     
-    vim.diagnostic.disable()            -- LSP 진단 끄기 (E, W, I 등)
+    vim.diagnostic.enable(false)         -- LSP 진단 끄기 (E, W, I 등)
     vim.opt.number = false              -- 라인 넘버 끄기
     vim.opt.relativenumber = false      -- 상대 라인 넘버 끄기
     vim.opt.signcolumn = 'no'           -- 사인 컬럼 끄기 (Git +,~,- 표시 공간)
@@ -128,7 +128,7 @@ vim.keymap.set('n', '<C-l>', function()
       vim.cmd('IndentLinesEnable')
     end)
     
-    vim.diagnostic.enable()             -- LSP 진단 켜기 (E, W, I 등)
+    vim.diagnostic.enable(true)          -- LSP 진단 켜기 (E, W, I 등)
     vim.opt.number = true               -- 라인 넘버 켜기
     vim.opt.relativenumber = true       -- 상대 라인 넘버 켜기
     vim.opt.signcolumn = 'yes'          -- 사인 컬럼 켜기 (Git +,~,- 표시 공간)
